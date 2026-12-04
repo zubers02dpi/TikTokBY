@@ -46,6 +46,17 @@ jobs:
       - name: Apply mod patches
         run: bash patches/apply.sh decoded
 
+      - name: Smali probes
+        run: |
+          echo "=== getSimCountryIso const-strings ==="
+          grep -rl "const-string.*getSimCountryIso" decoded --include="*.smali" | head -20 || true
+          echo "=== sim_country ==="
+          grep -rl "sim_country" decoded --include="*.smali" | head -20 || true
+          echo "=== getNetworkCountryIso const-strings ==="
+          grep -rl "const-string.*getNetworkCountryIso" decoded --include="*.smali" | head -20 || true
+          echo "=== network_country ==="
+          grep -rl "network_country" decoded --include="*.smali" | head -10 || true
+
       - name: Validate decoded XML
         run: python3 patches/validate_xml.py decoded/res | tail -50
 
