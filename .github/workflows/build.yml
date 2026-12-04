@@ -1,0 +1,56 @@
+name: Build TikTok Mod
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk || true
+          df -h /
+
+      - name: Download base APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download base-48.0.4 --pattern "tiktok-48.0.4.apk" --repo "$GITHUB_REPOSITORY" --output base.apk --clobber
+
+      - name: Download apktool
+        run: curl -sL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar && ls -la apktool.jar
+
+      - name: Decompile
+        run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          java -Xmx5g -jar apktool.jar d base.apk -o decoded -f
+        timeout-minutes: 60
+
+      - name: Apply mod patches
+        run: bash patches/apply.sh decoded
+
+      - name: Rebuild
+        run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          java -Xmx5g -jar apktool.jar b decoded -o modded-unsigned.apk
+        timeout-minutes: 90
+
+      - name: Sign
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "using build-tools: $BT"
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          keytool -genkeypair -v -keystore mod.keystore -alias tiktokby -keyalg RSA -keysize 2048 -validity 10000 -storepass tiktokby -keypass tiktokby -dname "CN=TikTokBY"
+          "$BT/zipalign" -f 4 modded-unsigned.apk modded-aligned.apk
+          "$BT/apksigner" sign --ks mod.keystore --ks-pass pass:tiktokby --out TikTokBY-48.0.4.apk modded-aligned.apk
+          "$BT/apksigner" verify TikTokBY-48.0.4.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTokBY-apk
+          path: TikTokBY-48.0.4.apk
