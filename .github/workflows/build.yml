@@ -69,9 +69,16 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           echo "using build-tools: $BT"
           export JAVA_HOME=$JAVA_HOME_17_X64
-          keytool -genkeypair -v -keystore mod.keystore -alias tiktokby -keyalg RSA -keysize 2048 -validity 10000 -storepass tiktokby -keypass tiktokby -dname "CN=TikTokBY"
+          if [ -f signing/mod.keystore ]; then
+            echo "using committed keystore"
+          else
+            mkdir -p signing
+            keytool -genkeypair -v -keystore signing/mod.keystore -alias tiktokby -keyalg RSA -keysize 2048 -validity 10000 -storepass tiktokby -keypass tiktokby -dname "CN=TikTokBY"
+            echo "generated new keystore"
+          fi
+          keytool -list -keystore signing/mod.keystore -storepass tiktokby | grep tiktokby
           "$BT/zipalign" -f 4 modded-unsigned.apk modded-aligned.apk
-          "$BT/apksigner" sign --ks mod.keystore --ks-pass pass:tiktokby --out TikTokBY-48.0.4.apk modded-aligned.apk
+          "$BT/apksigner" sign --ks signing/mod.keystore --ks-pass pass:tiktokby --out TikTokBY-48.0.4.apk modded-aligned.apk
           "$BT/apksigner" verify TikTokBY-48.0.4.apk
 
       - name: Upload APK artifact
@@ -79,3 +86,10 @@ jobs:
         with:
           name: TikTokBY-apk
           path: TikTokBY-48.0.4.apk
+
+      - name: Upload keystore (first run only)
+        if: hashFiles('signing/mod.keystore') == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing-key
+          path: signing/mod.keystore
