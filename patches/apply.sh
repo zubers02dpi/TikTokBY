@@ -34,3 +34,15 @@ for root, _, files in os.walk(sys.argv[1]):
             fixed += 1
 print(f'patch png: renamed webp={renamed}, stubbed={fixed}')
 EOF
+
+python3 - "$DIR/AndroidManifest.xml" <<'EOF'
+import re, sys
+p = sys.argv[1]
+with open(p, 'r', encoding='utf-8') as f:
+    t = f.read()
+t2, n = re.subn(r'@?com\.zhiliaoapp\.musically\.df_[\w.]+:(xml/[\w.]+)', r'@\1', t)
+if n:
+    with open(p, 'w', encoding='utf-8', newline='') as f:
+        f.write(t2)
+print(f'patch manifest: re-pointed {n} split refs')
+EOF
