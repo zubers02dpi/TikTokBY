@@ -72,8 +72,11 @@ HOOKS = {
     'getNetworkCountryIso()Ljava/lang/String;': 'networkCountryIso',
 }
 count = 0
-for root, _, files in os.walk(sys.argv[1]):
-    if not os.path.basename(root).startswith('smali'):
+base = sys.argv[1]
+for root, _, files in os.walk(base):
+    rel = os.path.relpath(root, base).replace('\\', '/')
+    top = rel.split('/')[0]
+    if top != 'smali' and not top.startswith('smali_classes'):
         continue
     for fn in files:
         if not fn.endswith('.smali'):
@@ -120,15 +123,19 @@ python3 - "$DIR/res" <<'EOF'
 import os, re, sys
 
 res = sys.argv[1]
-# default strings: name -> text
+# default strings: name -> text (scan all values xml for string entries)
 strmap = {}
-sp = os.path.join(res, 'values', 'strings.xml')
-with open(sp, encoding='utf-8', errors='replace') as f:
-    for m in re.finditer(r'<string name="([^"]+)"[^>]*>([^<]*)</string>', f.read()):
-        strmap[m.group(1)] = m.group(2)
+valdir = os.path.join(res, 'values')
+for vf in os.listdir(valdir):
+    if not vf.endswith('.xml'):
+        continue
+    with open(os.path.join(valdir, vf), encoding='utf-8', errors='replace') as f:
+        for m in re.finditer(r'<string name="([^"]+)"[^>]*>([^<]*)</string>', f.read()):
+            strmap.setdefault(m.group(1), m.group(2))
 social = re.compile(r'continue with (google|apple|snapchat|twitter|kakao[a-z]*|line|instagram)', re.I)
 names = {n for n, t in strmap.items() if social.search(t)}
-print(f'patch login: {len(names)} social button strings found')
+probe = {n: t for n, t in strmap.items() if 'oogle' in t.lower() and 'ongle' not in t}
+print(f'patch login: {len(names)} social button strings found; google-ish probes: {list(probe.items())[:8]}')
 if not names:
     raise SystemExit(0)
 
