@@ -1,4 +1,36 @@
 #!/usr/bin/env bash
 set -e
 DIR="$1"
-echo "patch v1: no modifications yet"
+python3 - "$DIR/res" <<'EOF'
+import os, sys, zlib, struct
+
+PNG_SIG = b'\x89PNG\r\n\x1a\n'
+
+def make_png():
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    ihdr = chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 6, 0, 0, 0))
+    raw = b'\x00' + b'\x00\x00\x00\x00'  # filter 0 + transparent RGBA pixel
+    idat = chunk(b'IDAT', zlib.compress(raw))
+    return PNG_SIG + ihdr + idat + chunk(b'IEND', b'')
+
+ONE_PX = make_png()
+renamed = fixed = 0
+for root, _, files in os.walk(sys.argv[1]):
+    for fn in files:
+        p = os.path.join(root, fn)
+        if not fn.endswith('.png'):
+            continue
+        with open(p, 'rb') as f:
+            h = f.read(16)
+        if h.startswith(PNG_SIG):
+            continue
+        if h[:4] == b'RIFF' and h[8:12] == b'WEBP':
+            os.rename(p, p[:-4] + '.webp')
+            renamed += 1
+        else:
+            with open(p, 'wb') as f:
+                f.write(ONE_PX)
+            fixed += 1
+print(f'patch png: renamed webp={renamed}, stubbed={fixed}')
+EOF
