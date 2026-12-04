@@ -87,9 +87,15 @@ jobs:
           name: TikTokBY-apk
           path: TikTokBY-48.0.4.apk
 
-      - name: Upload keystore (first run only)
-        if: hashFiles('signing/mod.keystore') == ''
+      - name: Upload keystore
         uses: actions/upload-artifact@v4
         with:
           name: signing-key
           path: signing/mod.keystore
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mod-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$TAG" TikTokBY-48.0.4.apk --title "TikTokBY $TAG" --notes "Auto build $GITHUB_SHA" || gh release upload "$TAG" TikTokBY-48.0.4.apk --clobber
