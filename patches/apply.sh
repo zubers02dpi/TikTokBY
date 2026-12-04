@@ -41,8 +41,10 @@ p = sys.argv[1]
 with open(p, 'r', encoding='utf-8') as f:
     t = f.read()
 t2, n = re.subn(r'@?com\.zhiliaoapp\.musically\.df_[\w.]+:(xml/[\w.]+)', r'@\1', t)
-if n:
+t3, m = re.subn(r'<meta-data\b[^>]*android:name="com\.android\.vending\.splits"[^>]*/?>', '', t2)
+t4, m2 = re.subn(r'<meta-data\b[^>]*android:resource="@xml/splits\d+"[^>]*/?>', '', t3)
+if n + m + m2:
     with open(p, 'w', encoding='utf-8', newline='') as f:
-        f.write(t2)
-print(f'patch manifest: re-pointed {n} split refs')
+        f.write(t4)
+print(f'patch manifest: re-pointed {n} split refs, removed {m + m2} vending/splits meta-data')
 EOF
