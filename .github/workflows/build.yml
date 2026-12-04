@@ -22,7 +22,7 @@ jobs:
         run: gh release download base-48.0.4 --pattern "tiktok-48.0.4.apk" --repo "$GITHUB_REPOSITORY" --output base.apk --clobber
 
       - name: Download apktool
-        run: curl -sL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar && ls -la apktool.jar
+        run: curl -sL -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar && ls -la apktool.jar
 
       - name: Decompile
         run: |
@@ -32,6 +32,9 @@ jobs:
 
       - name: Apply mod patches
         run: bash patches/apply.sh decoded
+
+      - name: Validate decoded XML
+        run: python3 patches/validate_xml.py decoded/res | tail -50
 
       - name: Rebuild
         run: |
