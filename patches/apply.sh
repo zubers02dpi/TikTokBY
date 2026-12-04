@@ -72,15 +72,12 @@ HOOKS = {
     'getNetworkCountryIso()Ljava/lang/String;': 'networkCountryIso',
 }
 count = 0
-base = sys.argv[1]
+scanned = 0
 for root, _, files in os.walk(base):
-    rel = os.path.relpath(root, base).replace('\\', '/')
-    top = rel.split('/')[0]
-    if top != 'smali' and not top.startswith('smali_classes'):
-        continue
     for fn in files:
         if not fn.endswith('.smali'):
             continue
+        scanned += 1
         p = os.path.join(root, fn)
         with open(p, encoding='utf-8', errors='replace') as f:
             lines = f.readlines()
@@ -92,7 +89,7 @@ for root, _, files in os.walk(base):
             out.append(line)
             i += 1
             meth = None
-            if 'Landroid/telephony/TelephonyManager;->' in line:
+            if 'TelephonyManager' in line:
                 for sig, m in HOOKS.items():
                     if sig in line:
                         meth = m
@@ -115,7 +112,7 @@ for root, _, files in os.walk(base):
         if changed:
             with open(p, 'w', encoding='utf-8', newline='') as f:
                 f.writelines(out)
-print(f'patch smali: hooked {count} country-iso call sites')
+print(f'patch smali: scanned {scanned} smali files, hooked {count} country-iso call sites')
 EOF
 
 # 4) hide social login buttons in layouts
