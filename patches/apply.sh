@@ -48,3 +48,23 @@ if n + m + m2:
         f.write(t4)
 print(f'patch manifest: re-pointed {n} split refs, removed {m + m2} vending/splits meta-data')
 EOF
+
+python3 - "$DIR/AndroidManifest.xml" <<'EOF'
+import sys
+p = sys.argv[1]
+with open(p, 'r', encoding='utf-8') as f:
+    t = f.read()
+if 'com.tiktokby' not in t:
+    INJ = ('<activity android:name="com.tiktokby.SettingsActivity" android:exported="true" android:label="TikTokBY Settings"/>'
+           '<activity-alias android:name="com.tiktokby.Launcher" android:label="TikTokBY Settings" '
+           'android:icon="@android:drawable/ic_menu_preferences" android:targetActivity="com.tiktokby.SettingsActivity" '
+           'android:enabled="true" android:exported="true">'
+           '<intent-filter><action android:name="android.intent.action.MAIN"/>'
+           '<category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>')
+    t = t.replace('</application>', INJ + '</application>')
+    with open(p, 'w', encoding='utf-8', newline='') as f:
+        f.write(t)
+    print('patch manifest: injected TikTokBY settings activity')
+else:
+    print('patch manifest: tiktokby already present')
+EOF

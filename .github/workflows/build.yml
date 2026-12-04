@@ -11,6 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Compile mod
+        run: |
+          PLATFORM=$(ls "$ANDROID_HOME"/platforms/*/android.jar | sort -V | tail -1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "platform: $PLATFORM, bt: $BT"
+          mkdir -p build/mod
+          javac -source 1.8 -target 1.8 -nowarn -classpath "$PLATFORM" -d build/mod $(find mod/src -name '*.java')
+          "$BT/d8" --release --min-api 23 --lib "$PLATFORM" --output build/ $(find build/mod -name '*.class')
+          mv build/classes.dex build/classes99.dex
+          ls -la build/classes99.dex
+
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk || true
@@ -41,6 +52,17 @@ jobs:
           export JAVA_HOME=$JAVA_HOME_17_X64
           java -Xmx5g -jar apktool.jar b decoded -o modded-unsigned.apk
         timeout-minutes: 90
+
+      - name: Inject mod dex
+        run: |
+          python3 - <<'EOF'
+          import zipfile
+          z = zipfile.ZipFile('modded-unsigned.apk', 'a', zipfile.ZIP_DEFLATED)
+          z.write('build/classes99.dex', 'classes99.dex')
+          z.close()
+          print('injected classes99.dex')
+          EOF
+          python3 -c "import zipfile;print('classes99.dex' in zipfile.ZipFile('modded-unsigned.apk').namelist())"
 
       - name: Sign
         run: |
