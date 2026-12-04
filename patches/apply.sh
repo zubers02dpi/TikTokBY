@@ -73,7 +73,7 @@ HOOKS = {
 }
 count = 0
 scanned = 0
-for root, _, files in os.walk(base):
+for root, _, files in os.walk(sys.argv[1]):
     for fn in files:
         if not fn.endswith('.smali'):
             continue
