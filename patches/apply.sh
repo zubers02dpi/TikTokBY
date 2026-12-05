@@ -115,6 +115,60 @@ for root, _, files in os.walk(sys.argv[1]):
 print(f'patch smali: scanned {scanned} smali files, hooked {count} country-iso call sites')
 EOF
 
+# 3b) patch device-info params: override sim_country / carrier_country values
+python3 - "$DIR" <<'EOF'
+import os, re, sys
+
+KEYS = ('sim_country', 'carrier_country')
+count = 0
+for root, _, files in os.walk(sys.argv[1]):
+    for fn in files:
+        if not fn.endswith('.smali'):
+            continue
+        p = os.path.join(root, fn)
+        with open(p, encoding='utf-8', errors='replace') as f:
+            lines = f.readlines()
+        out = []
+        changed = False
+        i = 0
+        while i < len(lines):
+            l = lines[i]
+            hit = any(f'"{k}"' in l and 'const-string' in l for k in KEYS)
+            if not hit:
+                out.append(l)
+                i += 1
+                continue
+            j = i + 1
+            found = None
+            while j < min(i + 15, len(lines)):
+                mm = re.search(r'invoke-\w+ \{([^}]*)\}, \S+->put\w*\(', lines[j])
+                if mm:
+                    regs = [r.strip() for r in mm.group(1).split(',')]
+                    if len(regs) >= 3:
+                        found = (j, regs[-1])
+                    break
+                if lines[j].strip().startswith('.'):
+                    break
+                j += 1
+            if found:
+                jpos, reg = found
+                for k in range(i, jpos):
+                    out.append(lines[k])
+                out.append(f'    invoke-static {{{reg}}}, Lcom/tiktokby/Hook;->simCountryIso(Ljava/lang/String;)Ljava/lang/String;\n')
+                out.append(f'    move-result-object {reg}\n')
+                out.append(lines[jpos])
+                changed = True
+                count += 1
+                i = jpos + 1
+                continue
+            out.append(l)
+            i += 1
+        if changed:
+            with open(p, 'w', encoding='utf-8', newline='') as f:
+                f.writelines(out)
+print(f'patch smali: rewrote {count} sim/carrier country params')
+EOF
+
 # 4) hide social login buttons in layouts
 python3 - "$DIR/res" <<'EOF'
 import os, re, sys
