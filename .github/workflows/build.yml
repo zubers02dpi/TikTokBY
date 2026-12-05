@@ -48,14 +48,14 @@ jobs:
 
       - name: Smali probes
         run: |
+          echo "=== settings smali files ==="
+          find decoded -ipath "*settings*" -name "*.smali" | head -40 || true
+          echo "=== CheckSIMChangeTask sim_country context ==="
+          grep -n -B5 -A15 "sim_country" decoded/smali_classes23/com/ss/android/ugc/aweme/legoImpl/task/CheckSIMChangeTask.smali | head -80 || true
+          echo "=== settings title string ==="
+          grep -n "Settings and privacy" decoded/res/values/strings.xml | head -5 || true
           echo "=== getSimCountryIso const-strings ==="
           grep -rl "const-string.*getSimCountryIso" decoded --include="*.smali" | head -20 || true
-          echo "=== sim_country ==="
-          grep -rl "sim_country" decoded --include="*.smali" | head -20 || true
-          echo "=== getNetworkCountryIso const-strings ==="
-          grep -rl "const-string.*getNetworkCountryIso" decoded --include="*.smali" | head -20 || true
-          echo "=== network_country ==="
-          grep -rl "network_country" decoded --include="*.smali" | head -10 || true
 
       - name: Validate decoded XML
         run: python3 patches/validate_xml.py decoded/res | tail -50
